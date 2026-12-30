@@ -2264,11 +2264,12 @@ Object.entries(ROLE_GUARDS).forEach(([fn, min]) => {
     catch (err) { flash('danger', errText(err)); }
   };
   window.googleLogin = async function () {
+    if (busy) return;
     busy = true;
     try {
       const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
       const c = await auth.signInWithPopup(p); await load(c.user); enter(c.user.uid);
-    } catch (err) { if (err.code !== 'auth/popup-closed-by-user') flash('danger', errText(err)); }
+    } catch (err) { if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(err.code)) flash('danger', errText(err)); }
     busy = false;
   };
   const localLogout = handleLogout;
