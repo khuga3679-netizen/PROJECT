@@ -294,6 +294,7 @@
     .btn-fb { background: #1877f2 !important; color: #fff !important; border-color: #1877f2 !important; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
   </style>
+<style>select:has(option[value="starter"]),[onclick*="/pricing"],[onclick*="/contact-sales"]{display:none!important}</style>
 </head>
 <body>
   <div id="app"></div>
@@ -524,12 +525,7 @@ function requireRole(min) {
   session.flash = { type: 'warn', text: `ทำรายการนี้ไม่ได้: สิทธิ์ของคุณคือ "${ROLE_LABEL[currentRole()] || 'ไม่ใช่สมาชิก'}" แต่รายการนี้ต้องเป็น "${ROLE_LABEL[min]}" ขึ้นไป` };
   closeModal(); render(); return false;
 }
-function getOrgQuota() {
-  const org = currentOrg(); const planId = (org && org.plan_id) || 'free';
-  if (planId === 'free') return { maxFarms: 1, maxPlots: 3, planName: 'Free' };
-  if (planId === 'starter') return { maxFarms: 3, maxPlots: 15, planName: 'Starter' };
-  return { maxFarms: Infinity, maxPlots: Infinity, planName: planId.toUpperCase() };
-}
+function getOrgQuota() { return { maxFarms: Infinity, maxPlots: Infinity, planName: 'ฟรี' }; }
 
 function tenantFarms() { const o = currentOrg(); return o ? DB.farms.filter(f => f.organization_id === o.id) : []; }
 function tenantPlots() { const o = currentOrg(); return o ? DB.plots.filter(p => p.organization_id === o.id) : []; }
@@ -606,6 +602,7 @@ function render() {
   document.body.classList.toggle('no-demo', !DEMO_MODE);
   document.body.classList.toggle('role-readonly', Boolean(currentUser()) && !hasRole('member'));
   const root = document.getElementById('app');
+  if (['/pricing', '/contact-sales'].includes(session.route)) session.route = '/';
   const r = session.route;
 
   if (['/', '/pricing', '/contact-sales', '/login', '/signup', '/forgot-password', '/auth/callback'].includes(r)) {
@@ -649,8 +646,8 @@ function renderPublicLayout(route) {
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           ${renderThemeSwitcher()}
-          <button class="btn btn-sm btn-secondary" onclick="navigate('/pricing')">แพ็กเกจราคา</button>
-          <button class="btn btn-sm btn-secondary" onclick="navigate('/contact-sales')">สำหรับองค์กร / B2B</button>
+          
+          
           ${u
             ? `<button class="btn btn-sm btn-primary" onclick="navigate('${u.system_role==='super_admin'?'/admin':'/app/dashboard'}')">ไปที่พื้นที่ทำงาน (${esc(u.full_name.split(' ')[0])})</button>`
             : `<button class="btn btn-sm btn-secondary" onclick="navigate('/login')">เข้าสู่ระบบ</button>
@@ -712,7 +709,7 @@ function renderLanding() {
   `;
 }
 
-function renderPricingSectionInner() {
+function renderPricingSectionInner() { return '';
   return `
     <section class="section">
       <div class="container">
@@ -920,7 +917,7 @@ function renderAppShell(route) {
                 <span style="font-weight:700;">${esc(org ? org.name : 'พื้นที่ทำงาน')}</span>
                 ${userOrgs().length > 1 ? `<select class="input" style="min-height:30px;padding:2px 8px;width:auto;font-size:0.8rem;" onchange="switchActiveOrg(this.value)">${userOrgs().map(o => `<option value="${o.id}" ${org&&org.id===o.id?'selected':''}>สลับ: ${esc(o.name)}</option>`).join('')}</select>` : ''}
               </div>
-              <div style="font-size:0.76rem;color:var(--muted);">ผู้ใช้: ${esc(u.full_name)} • สิทธิ์: ${esc(ROLE_LABEL[currentRole()] || '-')} • แพ็กเกจ: ${esc((org && org.plan_id || 'free').toUpperCase())}</div>
+              <div style="font-size:0.76rem;color:var(--muted);">ผู้ใช้: ${esc(u.full_name)} • สิทธิ์: ${esc(ROLE_LABEL[currentRole()] || '-')}</div>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1044,7 +1041,7 @@ function renderFarmsList() {
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
       <div>
         <h2 style="margin:0;">จัดการฟาร์ม (${farms.length})</h2>
-        <div style="font-size:0.86rem;color:var(--muted);">โควตาแพ็กเกจ ${esc(quota.planName)}: ใช้งาน ${tenantFarms().filter(f=>!f.archived).length} / ${quota.maxFarms===Infinity?'ไม่จำกัด':quota.maxFarms} ฟาร์ม</div>
+        
       </div>
       <button class="btn btn-primary" onclick="navigate('/app/farms/new')">+ สร้างฟาร์มใหม่</button>
     </div>
@@ -1174,7 +1171,7 @@ function renderPlotsView() {
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
       <div>
         <h2 style="margin:0;">จัดการแปลงเพาะปลูกและรอบการผลิต (${plots.length})</h2>
-        <div style="font-size:0.85rem;color:var(--muted);">โควตาแพ็กเกจ ${esc(quota.planName)}: ${tenantPlots().length} / ${quota.maxPlots===Infinity?'ไม่จำกัด':quota.maxPlots} แปลง</div>
+        
       </div>
     </div>
     ${activeFarms.length === 0 ? `<div class="alert alert-warn">กรุณาสร้างฟาร์มที่เปิดใช้งานก่อนเพิ่มแปลงเพาะปลูก</div>` : `
@@ -2189,7 +2186,7 @@ Object.entries(ROLE_GUARDS).forEach(([fn, min]) => {
   const localSave = saveDB;
   let readyUid = null, timer = null, busy = false;
   const flash = (type, text) => { session.flash = { type, text }; render(); };
-  const MSG = { 'auth/email-already-in-use': 'อีเมลนี้ถูกใช้งานแล้ว กรุณาเข้าสู่ระบบ', 'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'auth/too-many-requests': 'ลองผิดหลายครั้ง กรุณารอสักครู่', 'auth/network-request-failed': 'เชื่อมต่ออินเทอร์เน็ตไม่ได้', 'auth/operation-not-allowed': 'ยังไม่ได้เปิด Email/Password ใน Firebase', 'auth/unauthorized-domain': 'ยังไม่ได้เพิ่มโดเมนนี้ใน Firebase Authorized domains', 'auth/popup-blocked': 'เบราว์เซอร์บล็อกหน้าต่าง Google กรุณาอนุญาตป๊อปอัป', 'permission-denied': 'ยังไม่ได้ตั้ง Firestore Rules' };
+  const MSG = { 'auth/email-already-in-use': 'อีเมลนี้ถูกใช้งานแล้ว กรุณาเข้าสู่ระบบ', 'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'auth/too-many-requests': 'ลองผิดหลายครั้ง กรุณารอสักครู่', 'auth/network-request-failed': 'เชื่อมต่ออินเทอร์เน็ตไม่ได้', 'auth/operation-not-allowed': 'ยังไม่ได้เปิด Email/Password ใน Firebase', 'auth/unauthorized-domain': (location.protocol === 'file:' ? 'เปิดจากไฟล์ในเครื่องจะล็อกอิน Google ไม่ได้ กรุณาเอาขึ้นเว็บก่อน' : 'ให้เพิ่ม "' + location.hostname + '" ใน Firebase (โปรเจกต์ limezsalt-gallery) > Authentication > Settings > Authorized domains'), 'auth/popup-blocked': 'เบราว์เซอร์บล็อกหน้าต่าง Google กรุณาอนุญาตป๊อปอัป', 'permission-denied': 'ยังไม่ได้ตั้ง Firestore Rules' };
   const errText = e => MSG[e.code] || ('เกิดข้อผิดพลาด: ' + (e.code || e.message));
 
   function slice(id) {
@@ -2297,26 +2294,46 @@ Object.entries(ROLE_GUARDS).forEach(([fn, min]) => {
   });
 })();
 </script>
-<button class="btn btn-primary" style="position:fixed;left:12px;bottom:80px;z-index:50" onclick="openVegPrice()">ราคาผัก</button>
+<button class="btn btn-primary" style="position:fixed;left:12px;bottom:80px;z-index:50" onclick="openFarmInfo()">ข้อมูลเกษตรวันนี้</button>
 <script>
-function openVegPrice() {
-  const veg = { P13001: 'คะน้า', P13003: 'ผักบุ้งจีน', P13005: 'กวางตุ้ง', P13007: 'ผักกาดหอม', P13011: 'กะหล่ำปลี', P13022: 'ถั่วฝักยาว', P13024: 'แตงกวา', P13087: 'พริกขี้หนูจินดา' };
-  openCustomModal('ราคาผักขายปลีก (กรมการค้าภายใน)', '<select id="veg" style="width:100%" onchange="loadVegPrice()">' +
-    Object.entries(veg).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select><p id="vegOut"></p>');
-  loadVegPrice();
+const VEG = { P13001: 'คะน้า', P13003: 'ผักบุ้งจีน', P13005: 'กวางตุ้ง', P13007: 'ผักกาดหอม', P13011: 'กะหล่ำปลี', P13022: 'ถั่วฝักยาว', P13024: 'แตงกวา', P13087: 'พริกขี้หนูจินดา' };
+function plantNow(month) {
+  if (month >= 11 || month <= 2) return ['ฤดูหนาว', 'คะน้า (45–55 วัน), กวางตุ้ง (35–45 วัน), ผักกาดหอม (40–50 วัน), กะหล่ำปลี (60–90 วัน), มะเขือเทศ (70–90 วัน)'];
+  if (month <= 5) return ['ฤดูร้อน', 'ผักบุ้งจีน (20–30 วัน), ถั่วฝักยาว (55–75 วัน), แตงกวา (35–45 วัน), ฟักเขียว (90–120 วัน)'];
+  return ['ฤดูฝน', 'ผักบุ้งจีน (20–30 วัน), ถั่วฝักยาว (55–75 วัน), มะเขือเจ้าพระยา (60–80 วัน), พริกขี้หนู (70–90 วัน)'];
 }
-async function loadVegPrice() {
-  const id = document.getElementById('veg').value, out = document.getElementById('vegOut');
+function openFarmInfo() {
+  const now = new Date(), [season, list] = plantNow(now.getMonth() + 1);
+  openCustomModal('ข้อมูลเกษตรวันนี้',
+    '<h4>ราคาผลผลิต (ขายปลีก กรมการค้าภายใน)</h4><div id="priceOut">กำลังโหลด...</div>' +
+    '<h4>' + now.toLocaleDateString('th-TH', { month: 'long' }) + ' ควรปลูกอะไร</h4><p>' + season + ': ' + list + '</p><small>เป็นคำแนะนำทั่วไป ควรปรับตามพื้นที่และน้ำ</small>' +
+    '<h4>สภาพอากาศ 7 วัน</h4><div id="wxOut">กำลังโหลด...</div>');
+  loadPrices(); loadWx();
+}
+async function loadPrices() {
   const day = t => new Date(t).toLocaleDateString('en-CA');
-  out.textContent = 'กำลังโหลด...';
+  const rows = await Promise.all(Object.entries(VEG).map(async ([id, name]) => {
+    try {
+      const res = await fetch('https://dataapi.moc.go.th/gis-product-price?product_id=' + id + '&from_date=' + day(Date.now() - 30 * 864e5) + '&to_date=' + day(Date.now()));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const d = await res.json();
+      const p = (d.price_list || []).slice().sort((a, b) => a.date.localeCompare(b.date)).pop();
+      return name + ': ' + (p ? p.price_min + ' - ' + p.price_max + ' ' + d.unit + ' (ณ ' + p.date.slice(0, 10) + ')' : 'ไม่มีข้อมูล');
+    } catch (e) { return name + ': ดึงราคาไม่ได้ (' + e.message + ')'; }
+  }));
+  const el = document.getElementById('priceOut'); if (el) el.innerHTML = rows.join('<br>');
+}
+async function loadWx() {
+  const f = tenantFarms().find(x => Number(x.lat) && Number(x.lng));
+  const lat = f ? Number(f.lat) : 13.7563, lng = f ? Number(f.lng) : 100.5018;
+  let html;
   try {
-    const res = await fetch('https://dataapi.moc.go.th/gis-product-price?product_id=' + id + '&from_date=' + day(Date.now() - 30 * 864e5) + '&to_date=' + day(Date.now()));
+    const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lng + '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FBangkok&forecast_days=7');
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const d = await res.json();
-    const last = (d.price_list || []).slice().sort((a, b) => a.date.localeCompare(b.date)).pop();
-    if (document.getElementById('veg').value !== id) return;
-    out.textContent = last ? last.price_min + ' - ' + last.price_max + ' ' + d.unit + ' (ณ ' + last.date.slice(0, 10) + ')' : 'ไม่มีข้อมูลใน 30 วันล่าสุด';
-  } catch (e) { out.textContent = 'ดึงราคาไม่ได้: ' + e.message; }
+    const d = (await res.json()).daily;
+    html = '<small>พิกัด: ' + (f ? 'ฟาร์มของคุณ' : 'กรุงเทพฯ (ยังไม่ได้ใส่พิกัดฟาร์ม)') + '</small><br>' + d.time.map((t, i) => t + ': ' + d.temperature_2m_min[i] + '–' + d.temperature_2m_max[i] + '°C ฝน ' + d.precipitation_sum[i] + ' มม.').join('<br>');
+  } catch (e) { html = 'ดึงอากาศไม่ได้: ' + e.message; }
+  const el = document.getElementById('wxOut'); if (el) el.innerHTML = html;
 }
 </script>
 </body>
