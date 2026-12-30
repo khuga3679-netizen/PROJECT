@@ -2183,7 +2183,7 @@ Object.entries(ROLE_GUARDS).forEach(([fn, min]) => {
 /* ===== Firebase: ล็อกอินจริง + เก็บข้อมูลแยกรายบัญชีใน agrios_users/{uid} ===== */
 (function () {
   if (!window.firebase) { alert('โหลด Firebase ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วรีเฟรช'); return; }
-  firebase.initializeApp({ apiKey: "AIzaSyDqPTmjm_Mxw1aV8HmWe2aoN2WfuLDIGAM", authDomain: "possession-25443.firebaseapp.com", projectId: "possession-25443", appId: "1:224868537777:web:98a291ebe199131b8c9990" });
+  firebase.initializeApp({ apiKey: "AIzaSyCZzLAJgIOMsLw6GqYvP14pzz4GCL5lKLY", authDomain: "limezsalt-gallery.firebaseapp.com", projectId: "limezsalt-gallery", appId: "1:473890611660:web:f2bcea911f8f4db2733d69" });
   const auth = firebase.auth(), store = firebase.firestore();
   const ref = id => store.collection('agrios_users').doc(id);
   const localSave = saveDB;
