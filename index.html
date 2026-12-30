@@ -2186,7 +2186,7 @@ Object.entries(ROLE_GUARDS).forEach(([fn, min]) => {
   const localSave = saveDB;
   let readyUid = null, timer = null, busy = false;
   const flash = (type, text) => { session.flash = { type, text }; render(); };
-  const MSG = { 'auth/email-already-in-use': 'อีเมลนี้ถูกใช้งานแล้ว กรุณาเข้าสู่ระบบ', 'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'auth/too-many-requests': 'ลองผิดหลายครั้ง กรุณารอสักครู่', 'auth/network-request-failed': 'เชื่อมต่ออินเทอร์เน็ตไม่ได้', 'auth/operation-not-allowed': 'ยังไม่ได้เปิด Email/Password ใน Firebase', 'auth/unauthorized-domain': (location.protocol === 'file:' ? 'เปิดจากไฟล์ในเครื่องจะล็อกอิน Google ไม่ได้ กรุณาเอาขึ้นเว็บก่อน' : 'ให้เพิ่ม "' + location.hostname + '" ใน Firebase (โปรเจกต์ limezsalt-gallery) > Authentication > Settings > Authorized domains'), 'auth/popup-blocked': 'เบราว์เซอร์บล็อกหน้าต่าง Google กรุณาอนุญาตป๊อปอัป', 'permission-denied': 'ยังไม่ได้ตั้ง Firestore Rules' };
+  const MSG = { 'auth/email-already-in-use': 'อีเมลนี้ถูกใช้งานแล้ว กรุณาเข้าสู่ระบบ', 'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'auth/too-many-requests': 'ลองผิดหลายครั้ง กรุณารอสักครู่', 'auth/network-request-failed': 'เชื่อมต่ออินเทอร์เน็ตไม่ได้', 'auth/operation-not-allowed': 'ยังไม่ได้เปิด Email/Password ใน Firebase', 'auth/unauthorized-domain': (location.protocol === 'file:' ? 'เปิดจากไฟล์ในเครื่องจะล็อกอิน Google ไม่ได้ กรุณาเอาขึ้นเว็บก่อน' : 'ให้เพิ่ม "' + location.hostname + '" ใน Firebase (โปรเจกต์ limezsalt-gallery) > Authentication > Settings > Authorized domains'), 'auth/popup-blocked': 'เบราว์เซอร์บล็อกหน้าต่าง Google กรุณาอนุญาตป๊อปอัป', 'gmail-only': 'ใช้ได้เฉพาะบัญชี @gmail.com', 'permission-denied': 'ยังไม่ได้ตั้ง Firestore Rules' };
   const errText = e => MSG[e.code] || ('เกิดข้อผิดพลาด: ' + (e.code || e.message));
 
   function slice(id) {
@@ -2237,6 +2237,7 @@ Object.entries(ROLE_GUARDS).forEach(([fn, min]) => {
     navigate(u && u.onboarding_done ? '/app/dashboard' : '/onboarding');
   }
   async function load(fbUser, name) {
+    if (!/@gmail\.com$/i.test(fbUser.email || '')) { await auth.signOut(); throw { code: 'gmail-only' }; }
     const found = await pull(fbUser.uid);
     if (!found) createAccount(fbUser.uid, fbUser.email, name || fbUser.displayName || fbUser.email.split('@')[0]);
   }
@@ -2297,7 +2298,8 @@ Object.entries(ROLE_GUARDS).forEach(([fn, min]) => {
 </script>
 <button class="btn btn-primary" style="position:fixed;left:12px;bottom:80px;z-index:50" onclick="openFarmInfo()">ข้อมูลเกษตรวันนี้</button>
 <script>
-const VEG = { P13001: 'คะน้า', P13003: 'ผักบุ้งจีน', P13005: 'กวางตุ้ง', P13007: 'ผักกาดหอม', P13011: 'กะหล่ำปลี', P13022: 'ถั่วฝักยาว', P13024: 'แตงกวา', P13087: 'พริกขี้หนูจินดา' };
+const NABC_TOKEN = ''; // ใส่ API Token จาก agriapi.nabc.go.th (เว้นว่าง = โหมดทดลอง 3 รายการ, 10 ครั้ง/นาที)
+const VEG = ['คะน้า', 'ผักบุ้งจีน', 'กวางตุ้ง', 'กะหล่ำปลี', 'ถั่วฝักยาว', 'แตงกวา'];
 function plantNow(month) {
   if (month >= 11 || month <= 2) return ['ฤดูหนาว', 'คะน้า (45–55 วัน), กวางตุ้ง (35–45 วัน), ผักกาดหอม (40–50 วัน), กะหล่ำปลี (60–90 วัน), มะเขือเทศ (70–90 วัน)'];
   if (month <= 5) return ['ฤดูร้อน', 'ผักบุ้งจีน (20–30 วัน), ถั่วฝักยาว (55–75 วัน), แตงกวา (35–45 วัน), ฟักเขียว (90–120 วัน)'];
@@ -2306,23 +2308,43 @@ function plantNow(month) {
 function openFarmInfo() {
   const now = new Date(), [season, list] = plantNow(now.getMonth() + 1);
   openCustomModal('ข้อมูลเกษตรวันนี้',
-    '<h4>ราคาผลผลิต (ขายปลีก กรมการค้าภายใน)</h4><div id="priceOut">กำลังโหลด...</div>' +
+    '<h4>ราคาผลผลิตรายวัน (NABC)</h4><div id="priceOut">กำลังโหลด...</div>' +
     '<h4>' + now.toLocaleDateString('th-TH', { month: 'long' }) + ' ควรปลูกอะไร</h4><p>' + season + ': ' + list + '</p><small>เป็นคำแนะนำทั่วไป ควรปรับตามพื้นที่และน้ำ</small>' +
+    '<h4>ดัชนีปริมาณผลผลิต เดือนนี้ของปีก่อน</h4><div id="idxOut">กำลังโหลด...</div>' +
     '<h4>สภาพอากาศ 7 วัน</h4><div id="wxOut">กำลังโหลด...</div>');
-  loadPrices(); loadWx();
+  loadPrices(); loadIndex(); loadWx();
+}
+const nabcCache = {};
+async function nabc(path, params) {
+  const url = 'https://agriapi.nabc.go.th/api/' + (NABC_TOKEN ? '' : 'web/') + path + '?' + new URLSearchParams(params);
+  const hit = nabcCache[url];
+  if (hit && Date.now() - hit.at < 600000) return hit.json;
+  const res = await fetch(url, NABC_TOKEN ? { headers: { 'X-API-Token': NABC_TOKEN } } : {});
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const json = await res.json();
+  nabcCache[url] = { at: Date.now(), json };
+  return json;
 }
 async function loadPrices() {
-  const day = t => new Date(t).toLocaleDateString('en-CA');
-  const rows = await Promise.all(Object.entries(VEG).map(async ([id, name]) => {
+  const rows = await Promise.all(VEG.map(async name => {
     try {
-      const res = await fetch('https://dataapi.moc.go.th/gis-product-price?product_id=' + id + '&from_date=' + day(Date.now() - 30 * 864e5) + '&to_date=' + day(Date.now()));
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const d = await res.json();
-      const p = (d.price_list || []).slice().sort((a, b) => a.date.localeCompare(b.date)).pop();
-      return name + ': ' + (p ? p.price_min + ' - ' + p.price_max + ' ' + d.unit + ' (ณ ' + p.date.slice(0, 10) + ')' : 'ไม่มีข้อมูล');
-    } catch (e) { return name + ': ดึงราคาไม่ได้ (' + e.message + ')'; }
+      const q = { product_name: name, page: 1, limit: 100 };
+      let j = await nabc('daily-prices/product', q), data = j.data || [];
+      const pg = j.pagination;
+      if (NABC_TOKEN && pg && pg.total > pg.limit) data = data.concat((await nabc('daily-prices/product', { ...q, page: Math.ceil(pg.total / pg.limit) })).data || []);
+      const p = data.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
+      return esc(p ? p.product_name + ': ' + p.price + ' ' + p.unit + ' · ' + (p.market || '') + ' (ณ ' + String(p.date).slice(0, 10) + ')' : name + ': ไม่มีข้อมูล');
+    } catch (e) { return esc(name + ': ดึงราคาไม่ได้ (' + e.message + ')'); }
   }));
   const el = document.getElementById('priceOut'); if (el) el.innerHTML = rows.join('<br>');
+}
+async function loadIndex() {
+  const now = new Date(); let html;
+  try {
+    const j = await nabc('production-index-month/product', { year_th: now.getFullYear() + 542, month: now.getMonth() + 1 });
+    html = (j.data || []).map(r => esc(r.product_name + ': ' + r.index_value + ' (' + r.month_name + ' ' + r.year_th + ', ปีฐาน ' + r.base_year + ')')).join('<br>') || 'ไม่มีข้อมูล';
+  } catch (e) { html = esc('ดึงดัชนีไม่ได้: ' + e.message); }
+  const el = document.getElementById('idxOut'); if (el) el.innerHTML = html;
 }
 async function loadWx() {
   const f = tenantFarms().find(x => Number(x.lat) && Number(x.lng));
@@ -2336,6 +2358,22 @@ async function loadWx() {
   } catch (e) { html = 'ดึงอากาศไม่ได้: ' + e.message; }
   const el = document.getElementById('wxOut'); if (el) el.innerHTML = html;
 }
+</script>
+<script>
+(function () {
+  const gone = ['/app/plant-doctor', '/app/map', '/app/devices', '/app/marketplace', '/app/modules', '/admin'];
+  for (let k = NAV_ITEMS.length - 1; k >= 0; k--) if (gone.includes(NAV_ITEMS[k].path)) NAV_ITEMS.splice(k, 1);
+  NAV_ITEMS[NAV_ITEMS.length - 1].label = 'โปรไฟล์';
+  const css = document.createElement('style');
+  css.textContent = gone.map(p => '[onclick*="' + p + '"]').join(',') + '{display:none!important}';
+  document.head.appendChild(css);
+  const login = () => '<div class="container section"><div class="card" style="max-width:440px;margin:auto;text-align:center"><h2>AGRI INTELLIGENCE OS</h2><p>จัดการฟาร์ม ดูราคาผลผลิตและอากาศ ใช้ฟรี</p><button type="button" class="btn btn-primary btn-block" onclick="googleLogin()">เข้าใช้ด้วย Gmail</button></div></div>';
+  renderLanding = renderLoginPage = renderSignupPage = renderForgotPage = login;
+  renderSettingsView = () => '<h2>โปรไฟล์</h2><div class="card"><p>' + esc(currentUser().full_name) + '<br>' + esc(currentUser().email) + '</p><button class="btn btn-secondary" onclick="openDataExportModal()">ส่งออกข้อมูล</button> <button class="btn btn-secondary" onclick="handleLogout()">ออกจากระบบ</button> <button class="btn btn-secondary" onclick="requestDeleteAccount()">ลบบัญชี</button></div>';
+  const draw = render;
+  render = function () { if (gone.includes(session.route)) session.route = '/app/dashboard'; draw(); };
+  render();
+})();
 </script>
 </body>
 </html>
